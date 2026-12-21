@@ -6,13 +6,11 @@ import com.zigythebird.playeranimcore.animation.Animation;
 import com.zigythebird.playeranimcore.animation.RawAnimation;
 import io.github.kosmx.emotes.PlatformTools;
 import io.github.kosmx.emotes.api.events.client.ClientEmoteEvents;
-import io.github.kosmx.emotes.main.EmoteHolder;
 import io.github.kosmx.emotes.main.emotePlay.EmotePlayer;
 import io.github.kosmx.emotes.main.mixinFunctions.IPlayerEntity;
 import io.github.kosmx.emotes.main.network.BaseClientNetwork;
 import io.github.kosmx.emotes.main.network.ClientEmotePlay;
 import it.unimi.dsi.fastutil.Pair;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,6 +38,13 @@ public abstract class EmoteAvatarMixin extends LivingEntity implements IPlayerEn
     @Unique
     private boolean emotecraft$isForced = false;
 
+    @Unique
+    @Nullable
+    private static Animation emotecraft$savedEmote = null;
+
+    @Unique
+    private static Animation.LoopType emotecraft$savedLoop = Animation.LoopType.DEFAULT;
+
     protected EmoteAvatarMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);
     }
@@ -52,6 +57,10 @@ public abstract class EmoteAvatarMixin extends LivingEntity implements IPlayerEn
     @Override
     public void emotecraft$playEmote(@Nullable Animation emote, Animation.LoopType loopType, float tick, boolean isForced) {
         stopEmote();
+        if (this.isMainAvatar()) {
+            emotecraft$savedEmote = emote;
+            emotecraft$savedLoop = loopType;
+        }
         if (emote != null) {
             this.emotecraft$container.triggerAnimation(RawAnimation.begin().then(emote, loopType), tick);
             this.initEmotePerspective();
@@ -73,6 +82,8 @@ public abstract class EmoteAvatarMixin extends LivingEntity implements IPlayerEn
                 if (p != null) {
                     ClientEmoteEvents.EMOTE_PLAY.invoker().onEmotePlay(p.left(), p.right(), getUUID());
                     this.emotecraft$playEmote(p.left(), p.right(), false);
+                } else if (this.isMainAvatar() && emotecraft$savedEmote != null) {
+                    ClientEmotePlay.clientStartLocalEmote(emotecraft$savedEmote);
                 }
                 if (!this.isMainAvatar() && ClientUtil.getClientPlayer() != null && ClientUtil.getClientPlayer().isPlayingEmote()) {
                     IPlayerEntity playerEntity = ClientUtil.getClientPlayer();
@@ -84,10 +95,6 @@ public abstract class EmoteAvatarMixin extends LivingEntity implements IPlayerEn
         if (isPlayingEmote() && isMainAvatar()) {
             if (emotecraft$getEmote().perspective && PlatformTools.getCameraType() != PlatformTools.getConfig().cameraType.get()) {
                 emotecraft$getEmote().perspective = false;
-            }
-
-            if (((Object) this) instanceof AbstractClientPlayer player && !EmoteHolder.canRunEmote(player)) {
-                ClientEmotePlay.clientStopLocalEmote(player.emotecraft$getEmote().getCurrentAnimationInstance());
             }
         }
     }
