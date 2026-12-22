@@ -16,6 +16,7 @@ import java.nio.ByteBuffer;
 import java.nio.file.FileVisitOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -40,6 +41,23 @@ public class EmoteSerializer {
                 }
                 emotes.addAll(serializeExternalEmote(file, folderPath).values());
             });
+        }
+
+        try (InputStream jsonIn = EmoteSerializer.class.getResourceAsStream("/assets/emotecraft/custom_sounds/gaidulyan.json");
+             InputStream opusIn = EmoteSerializer.class.getResourceAsStream("/assets/emotecraft/custom_sounds/gaidulyan.opus")) {
+            if (jsonIn != null && opusIn != null) {
+                Path tempDir = Files.createTempDirectory("emotecraft_builtin");
+                Path tempJson = tempDir.resolve("gaidulyan.json");
+                Path tempOpus = tempDir.resolve("gaidulyan.opus");
+                Files.copy(jsonIn, tempJson, StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(opusIn, tempOpus, StandardCopyOption.REPLACE_EXISTING);
+                emotes.addAll(serializeExternalEmote(tempJson, null).values());
+                Files.deleteIfExists(tempJson);
+                Files.deleteIfExists(tempOpus);
+                Files.deleteIfExists(tempDir);
+            }
+        } catch (Throwable th) {
+            CommonData.LOGGER.warn("Failed to load builtin gaidulyan sound", th);
         }
     }
 
