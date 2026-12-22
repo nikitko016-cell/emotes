@@ -1,0 +1,15 @@
+{
+  "name": "GaidulyanSound",
+  "author": "Custom",
+  "description": "",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 180,
+    "stopTick": 180,
+    "isLoop": false,
+    "returnTick": 180,
+    "nsfw": false,
+    "degrees": true,
+    "moves": []
+  }
+}
